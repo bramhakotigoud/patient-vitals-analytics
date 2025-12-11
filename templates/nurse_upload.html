@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Nurse – Upload Patient Data</title>
+    <style>
+        :root{
+            --bg:#f6f9ff;
+            --card:#ffffff;
+            --primary:#0ea5e9;      /* bright cyan */
+            --accent:#7c3aed;       /* purple */
+            --muted:#6b7280;
+            --success:#10b981;
+            --danger:#ef4444;
+            --glass: rgba(255,255,255,0.85);
+        }
+        body {
+            font-family: Inter, system-ui, Arial, sans-serif;
+            background: linear-gradient(180deg, #f0f6ff 0%, #f6f9ff 100%);
+            padding: 24px;
+        }
+        .container { max-width: 980px; margin: 0 auto; }
+        .header {
+            display:flex; align-items:center; justify-content:space-between;
+            gap:12px; margin-bottom:14px;
+        }
+        .title { font-size:1.3rem; font-weight:700; color:var(--accent); }
+        .subtitle { color:var(--muted); font-size:0.95rem; }
+
+        .card {
+            background: var(--card);
+            padding: 16px;
+            border-radius: 12px;
+            box-shadow: 0 6px 22px rgba(16,24,40,0.06);
+            margin-bottom: 14px;
+            border: 1px solid rgba(124,58,237,0.06);
+        }
+
+        label { display:block; margin-top:8px; font-weight:600; color:#111827; }
+        input[type="text"], input[type="date"], textarea, select {
+            width:100%; padding:10px; margin-top:6px; border-radius:8px; border:1px solid #e6eef8;
+            background: linear-gradient(180deg, #ffffff, #fbfdff);
+        }
+        input[type="file"] { margin-top:8px; }
+        .row { display:flex; gap:12px; margin-top:8px; }
+        .col { flex:1; min-width:0; }
+
+        .btn {
+            padding:9px 14px; border-radius:10px; border:none; cursor:pointer; font-weight:600;
+            box-shadow: 0 6px 12px rgba(14,165,233,0.08);
+        }
+        .btn-primary { background:var(--primary); color:white; }
+        .btn-accent { background:var(--accent); color:white; box-shadow: 0 6px 18px rgba(124,58,237,0.08); }
+        .btn-ghost { background:transparent; border:1px dashed rgba(99,102,241,0.12); color:var(--muted); }
+
+        .small { font-size:0.87rem; color:var(--muted); margin-top:6px; }
+        table { width:100%; border-collapse:collapse; margin-top:10px; font-size:0.92rem; }
+        th, td { text-align:left; padding:8px; border-bottom:1px solid #eef6ff; }
+        th { color:var(--muted); font-weight:700; }
+
+        .history-empty { color:var(--muted); font-size:0.92rem; }
+
+        /* preview table styling */
+        #previewArea table { width:100%; border-collapse:collapse; margin-top:8px; }
+        #previewArea th, #previewArea td { padding:6px; border:1px solid #eef6ff; font-size:0.86rem; }
+
+        .meta-note { font-size:0.85rem; color:#374151; margin-top:8px; }
+
+        /* responsive */
+        @media (max-width:700px){
+            .row { flex-direction:column; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <div>
+            <div class="title">Nurse Upload — Patient Vitals</div>
+            <div class="subtitle">Upload CSV or preview first. Provide uploader info and optional notes.</div>
+        </div>
+        <div>
+            <!-- Doctor login link removed as requested -->
+        </div>
+    </div>
+
+    <!-- Upload card -->
+    <div class="card">
+        <form id="uploadForm" action="/nurse-upload" method="post" enctype="multipart/form-data">
+            <div class="row">
+                <div class="col">
+                    <label>Uploader name *</label>
+                    <input type="text" name="uploader" placeholder="Your full name" required>
+                </div>
+                <div class="col">
+                    <label>Department</label>
+                    <input type="text" name="department" placeholder="e.g., Ward A / ER / OPD">
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col">
+                    <label>Shift</label>
+                    <select name="shift">
+                        <option value="">-- select shift --</option>
+                        <option>Morning</option>
+                        <option>Afternoon</option>
+                        <option>Night</option>
+                    </select>
+                </div>
+                <div class="col">
+                    <label>Upload date</label>
+                    <input type="date" name="upload_date" value="">
+                </div>
+            </div>
+
+            <label style="margin-top:12px;">Notes (optional)</label>
+            <textarea name="notes" rows="2" placeholder="Any short note about today's batch (optional)"></textarea>
+
+            <label style="margin-top:12px;">Choose CSV file *</label>
+            <input type="file" name="file" accept=".csv" required>
+
+            <div style="margin-top:12px; display:flex; gap:8px; align-items:center;">
+                <button type="submit" class="btn btn-primary">Upload CSV</button>
+                <button type="button" id="previewBtn" class="btn btn-accent">Preview file</button>
+                <span class="small" style="margin-left:12px;">CSV must include headers:
+                    <code>patient_id,date,disease,treatment,bp,sugar,pulse,temp,spo2</code>
+                </span>
+            </div>
+        </form>
+
+        <!-- server messages -->
+        {% if message %}
+            <div class="meta-note" style="margin-top:10px; color: {% if 'success' in message|lower %}var(--success){% else %}var(--danger){% endif %};">
+                {{ message }}
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- CSV preview -->
+    <div id="previewCard" class="card" style="display:none;">
+        <h4 style="margin:0 0 8px 0; color:var(--accent)">CSV Preview</h4>
+        <div id="previewArea"></div>
+    </div>
+
+    <!-- Past 1-week upload history -->
+    <div class="card">
+        <h4 style="margin:0 0 6px 0; color:var(--accent)">Upload history — Past 7 days</h4>
+
+        {% if upload_history %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Time (UTC)</th>
+                        <th>Uploader</th>
+                        <th>Filename</th>
+                        <th>Department</th>
+                        <th>Shift</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for h in upload_history %}
+                    <tr>
+                        <td>{{ h.time }}</td>
+                        <td>{{ h.uploader }}</td>
+                        <td>{{ h.filename }}</td>
+                        <td>{{ h.department or '-' }}</td>
+                        <td>{{ h.shift or '-' }}</td>
+                        <td>{{ h.notes or '-' }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="history-empty">No uploads in the last 7 days.</p>
+        {% endif %}
+    </div>
+
+</div>
+
+<script>
+document.getElementById("previewBtn").addEventListener("click", function() {
+    const fileInput = document.querySelector('input[name="file"]');
+    if (!fileInput.files || fileInput.files.length === 0) {
+        alert("Select a CSV file first to preview.");
+        return;
+    }
+    const f = fileInput.files[0];
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const txt = e.target.result;
+        const lines = txt.split(/\r?\n/).slice(0, 8);
+        if (lines.length === 0) {
+            alert("File appears empty.");
+            return;
+        }
+        // Build preview table
+        const headers = lines[0].split(",");
+        let html = "<table><thead><tr>";
+        headers.forEach(h => html += "<th>"+h+"</th>");
+        html += "</tr></thead><tbody>";
+        for (let i=1;i<lines.length;i++){
+            if (!lines[i].trim()) continue;
+            const cols = lines[i].split(",");
+            html += "<tr>";
+            headers.forEach((_, idx) => html += "<td>"+(cols[idx]||"")+"</td>");
+            html += "</tr>";
+        }
+        html += "</tbody></table>";
+        document.getElementById("previewArea").innerHTML = html;
+        document.getElementById("previewCard").style.display = "block";
+        window.scrollTo({ top: document.getElementById("previewCard").offsetTop - 10, behavior: 'smooth' });
+    };
+    reader.readAsText(f);
+});
+</script>
+</body>
+</html>

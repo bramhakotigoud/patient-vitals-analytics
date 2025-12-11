@@ -1,0 +1,47 @@
+patient_id,date,disease,treatment,bp,sugar,pulse,temp,spo2
+201,2025-01-01,Hypertension,On medication,150,180,88,98.6,97
+202,2025-01-01,Diabetes,Regular medication,145,195,92,99.1,96
+203,2025-01-02,Heart Disease,Post-surgery,170,230,86,101.2,91
+204,2025-01-02,Normal,None,118,110,74,98.1,99
+205,2025-01-03,Hypertension,Irregular medication,160,205,90,100.3,94
+206,2025-01-03,Diabetes,Irregular medication,155,228,94,101.0,93
+207,2025-01-04,Asthma,Inhaler,130,120,82,98.4,95
+208,2025-01-04,Heart Disease,On medication,168,215,84,100.8,92
+209,2025-01-05,Hypertension,On medication,148,175,86,98.9,97
+210,2025-01-05,Diabetes,Regular medication,150,182,88,99.4,96
+211,2025-01-06,Normal,None,120,108,72,98.0,99
+212,2025-01-06,Heart Disease,Post-surgery,172,245,90,101.5,90
+213,2025-01-07,Hypertension,On medication,152,179,87,98.7,96
+214,2025-01-07,Diabetes,Irregular medication,158,225,93,100.6,94
+215,2025-01-08,Asthma,Inhaler,132,118,80,98.3,96
+216,2025-01-08,Heart Disease,On medication,165,210,85,100.1,92
+217,2025-01-09,Hypertension,On medication,140,172,82,98.5,97
+218,2025-01-09,Diabetes,Regular medication,152,188,89,99.6,96
+219,2025-01-10,Heart Disease,Post-surgery,175,250,90,101.8,89
+220,2025-01-10,Normal,None,118,112,75,98.1,99
+221,2025-01-11,Hypertension,Irregular medication,162,198,91,100.2,94
+222,2025-01-11,Diabetes,Regular medication,149,184,86,99.3,96
+223,2025-01-12,Asthma,Inhaler,129,116,79,98.2,95
+224,2025-01-12,Heart Disease,On medication,167,218,84,100.5,92
+225,2025-01-13,Hypertension,On medication,146,180,83,98.6,96
+226,2025-01-13,Diabetes,Irregular medication,157,230,92,101.1,93
+227,2025-01-14,Normal,None,122,109,71,98.0,99
+228,2025-01-14,Heart Disease,Post-surgery,173,242,89,101.4,91
+229,2025-01-15,Hypertension,On medication,149,176,85,98.7,97
+230,2025-01-15,Diabetes,Regular medication,151,190,88,99.5,96
+231,2025-01-16,Asthma,Inhaler,134,121,81,98.4,95
+232,2025-01-17,Hypertension,Irregular medication,160,202,90,100.0,94
+233,2025-01-18,Diabetes,Regular medication,153,187,87,99.6,96
+234,2025-01-19,Heart Disease,On medication,169,220,86,100.6,92
+235,2025-01-20,Normal,None,121,111,73,98.1,99
+236,2025-01-21,Hypertension,On medication,145,178,84,98.8,97
+237,2025-01-22,Diabetes,Irregular medication,159,235,93,101.2,93
+238,2025-01-23,Heart Disease,Post-surgery,174,248,91,101.9,89
+239,2025-01-24,Asthma,Inhaler,131,119,80,98.3,95
+240,2025-01-25,Hypertension,On medication,147,181,85,98.6,96
+241,2025-01-26,Diabetes,Regular medication,150,186,88,99.4,96
+242,2025-01-27,Heart Disease,On medication,168,217,87,100.5,92
+243,2025-01-28,Normal,None,119,110,72,98.0,99
+244,2025-01-29,Hypertension,Irregular medication,163,199,92,100.3,94
+245,2025-01-30,Diabetes,Irregular medication,158,240,95,101.4,92
+246,2025-01-31,Heart Disease,Post-surgery,176,255,90,102.0,88

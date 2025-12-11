@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Patient Risk Dashboard</title>
+
+  <!-- Bootstrap (for quick layout) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body { background:#f3f5fb; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; color:#0f172a; }
+    .page { max-width:1200px; margin:24px auto; padding:12px; }
+    .header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+    .title { font-size:1.4rem; font-weight:700; color:#4c1d95; }
+    .sub { color:#6b7280; font-size:0.95rem; }
+
+    .card { background:#fff; border-radius:12px; padding:16px; box-shadow:0 8px 30px rgba(15,23,42,0.06); border:1px solid rgba(124,58,237,0.06); }
+    .metric { text-transform:uppercase; font-size:0.78rem; color:#6b7280; font-weight:700; letter-spacing:0.04em; }
+    .metric-value { font-size:1.5rem; font-weight:700; margin-top:6px; }
+    .small-muted { font-size:0.9rem; color:#6b7280; }
+
+    .badge-risk { padding:6px 10px; border-radius:999px; font-weight:700; font-size:0.8rem; }
+    .CRITICAL { background:#fee2e2; color:#b91c1c; }
+    .HIGH_RISK { background:#fffbeb; color:#92400e; }
+    .STABLE { background:#ecfdf5; color:#166534; }
+
+    table { font-size:0.9rem; }
+    thead { background:#eef2ff; }
+    th, td { vertical-align: middle !important; }
+
+    /* bottom section */
+    .uploads-title { font-weight:700; color:#374151; margin-bottom:8px; }
+    .upload-card { display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+    .upload-detail { flex:1; min-width:240px; }
+
+    .view-btn { background:#7c3aed; color:white; border:none; padding:6px 10px; border-radius:8px; text-decoration:none; }
+    .view-btn:hover { opacity:0.95; }
+
+    .banner {
+      background: linear-gradient(90deg,#fff7ed,#fff1f2);
+      border-left:4px solid #f97316;
+      padding:10px 14px;
+      border-radius:8px;
+      margin-bottom:12px;
+      font-weight:600;
+    }
+
+    @media (max-width:900px){
+      .header { flex-direction:column; align-items:flex-start; gap:8px; }
+      .upload-card { flex-direction:column; align-items:flex-start; gap:8px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page container">
+
+  <div class="header">
+    <div>
+      <div class="title">Patient Risk Analytics</div>
+      <div class="sub">Doctor dashboard — risk distribution, disease counts and weekday load</div>
+    </div>
+
+    <div>
+      <!-- Nurse upload link removed as requested -->
+      <a href="{{ url_for('logout') }}" class="btn btn-outline-secondary btn-sm ms-2">Logout</a>
+    </div>
+  </div>
+
+  {% if viewing_version %}
+    <div class="banner">Viewing historical dataset: <strong>{{ viewing_version }}</strong> — <em>read-only</em></div>
+  {% endif %}
+
+  <!-- Metrics row -->
+  <div class="row mb-4 g-3">
+    <div class="col-6 col-md-3">
+      <div class="card">
+        <div class="metric">Total Patients</div>
+        <div class="metric-value">{{ total_patients }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card">
+        <div class="metric">Critical</div>
+        <div class="metric-value text-danger">{{ critical_patients }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card">
+        <div class="metric">High Risk</div>
+        <div class="metric-value text-warning">{{ high_risk_patients }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card">
+        <div class="metric">Stable</div>
+        <div class="metric-value text-success">{{ stable_patients }}</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+      <div class="card">
+        <div class="metric">Avg BP</div>
+        <div class="metric-value">{{ avg_bp }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="card">
+        <div class="metric">Avg Sugar</div>
+        <div class="metric-value">{{ avg_sugar }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="card">
+        <div class="metric">Avg Pulse</div>
+        <div class="metric-value">{{ avg_pulse }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-5">
+      <div class="card" style="height:300px;">
+        <h6>Risk Distribution</h6>
+        <div style="display:flex; gap:12px; align-items:center; height:220px;">
+          <div style="flex:0 0 220px;">
+            <canvas id="riskChart"></canvas>
+          </div>
+          <div style="flex:1;">
+            <p class="small-muted">Risk breakdown helps prioritise patients.</p>
+            <ul style="padding-left:18px; margin-top:6px;">
+              <li><strong>Critical:</strong> {{ critical_patients }}</li>
+              <li><strong>High risk:</strong> {{ high_risk_patients }}</li>
+              <li><strong>Stable:</strong> {{ stable_patients }}</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card" style="height:300px;">
+        <h6>Patients per Disease</h6>
+        <canvas id="diseaseChart" style="height:210px;"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-12">
+      <div class="card">
+        <h6>Patients per Day of Week</h6>
+        <canvas id="dayChart" style="height:140px;"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Patient table -->
+  <div class="card mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="mb-0">Patient Details</h6>
+      <input id="searchBox" type="text" class="form-control form-control-sm" style="max-width:260px;" placeholder="Search ID / disease / risk...">
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th>ID</th><th>Date</th><th>Disease</th><th>Treatment</th><th>BP</th><th>Sugar</th><th>Pulse</th><th>Temp</th><th>SpO₂</th><th>Risk</th><th>Score</th>
+          </tr>
+        </thead>
+        <tbody id="patientsTableBody">
+          {% for p in patients %}
+            <tr>
+              <td>{{ p.patient_id }}</td>
+              <td>{{ p.date }}</td>
+              <td>{{ p.disease }}</td>
+              <td>{{ p.treatment }}</td>
+              <td>{{ p.bp }}</td>
+              <td>{{ p.sugar }}</td>
+              <td>{{ p.pulse }}</td>
+              <td>{{ p.temp }}</td>
+              <td>{{ p.spo2 }}</td>
+              <td><span class="badge-risk {{ p.risk_status }}">{{ p.risk_status }}</span></td>
+              <td>{{ p.risk_score if p.risk_score is defined else '' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- BOTTOM: Latest upload details + past uploads -->
+  <div class="card">
+    <h6 class="mb-3">Latest dataset upload</h6>
+
+    {% if latest_upload %}
+      <div class="upload-card">
+        <div class="upload-detail">
+          <div><strong>Uploader:</strong> {{ latest_upload.uploader }}</div>
+          <div><strong>Department:</strong> {{ latest_upload.department or '-' }}</div>
+          <div><strong>Shift:</strong> {{ latest_upload.shift or '-' }}</div>
+          <div><strong>Notes:</strong> {{ latest_upload.notes or '-' }}</div>
+          <div><strong>Uploaded at (UTC):</strong> {{ latest_upload.time }}</div>
+          <div style="margin-top:8px;">
+            <small class="small-muted">This dashboard reflects the current dataset uploaded by the nurse above.</small>
+          </div>
+        </div>
+
+        <div style="min-width:220px; text-align:right;">
+          {% if latest_upload.version %}
+            <a class="view-btn" href="{{ url_for('dashboard_version', version_filename=latest_upload.version) }}">View this version</a>
+          {% else %}
+            <small class="small-muted">Version copy not available</small>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <div class="small-muted">No uploads recorded yet.</div>
+    {% endif %}
+
+    <hr style="margin:14px 0;">
+
+    <h6 class="mb-2">Past 7 days - uploads</h6>
+
+    {% if past_uploads %}
+      <div class="table-responsive">
+        <table class="table table-sm">
+          <thead>
+            <tr><th>Time (UTC)</th><th>Uploader</th><th>Filename</th><th>Dept</th><th>Shift</th><th>Notes</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {% for up in past_uploads %}
+            <tr>
+              <td>{{ up.time }}</td>
+              <td>{{ up.uploader }}</td>
+              <td>{{ up.filename }}</td>
+              <td>{{ up.department or '-' }}</td>
+              <td>{{ up.shift or '-' }}</td>
+              <td style="max-width:260px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ up.notes or '-' }}</td>
+              <td>
+                {% if up.version %}
+                  <a class="view-btn" href="{{ url_for('dashboard_version', version_filename=up.version) }}">View</a>
+                {% else %}
+                  <span class="small-muted">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="small-muted">No uploads in the last 7 days.</div>
+    {% endif %}
+
+  </div>
+
+</div>
+
+<script>
+  // Chart data from Flask
+  const riskLabels = {{ risk_labels | tojson }};
+  const riskValues = {{ risk_values | tojson }};
+  const diseaseLabels = {{ disease_labels | tojson }};
+  const diseaseValues = {{ disease_values | tojson }};
+  const dayLabels = {{ day_labels | tojson }};
+  const dayValues = {{ day_values | tojson }};
+
+  // Risk doughnut
+  const ctxRisk = document.getElementById('riskChart').getContext('2d');
+  new Chart(ctxRisk, {
+    type: 'doughnut',
+    data: {
+      labels: riskLabels,
+      datasets: [{ data: riskValues, borderWidth: 1 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, cutout: '65%', plugins:{legend:{position:'bottom'}} }
+  });
+
+  // Disease bar
+  const ctxDisease = document.getElementById('diseaseChart').getContext('2d');
+  new Chart(ctxDisease, {
+    type: 'bar',
+    data: { labels: diseaseLabels, datasets: [{ label:'Patients', data: diseaseValues, borderWidth:1 }] },
+    options: { responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}} }
+  });
+
+  // Day bar
+  const ctxDay = document.getElementById('dayChart').getContext('2d');
+  new Chart(ctxDay, {
+    type:'bar',
+    data:{ labels: dayLabels, datasets:[{ label:'Patients', data: dayValues, borderWidth:1 }] },
+    options:{ responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}} }
+  });
+
+  // Table search
+  const searchBox = document.getElementById('searchBox');
+  const tbody = document.getElementById('patientsTableBody');
+  searchBox.addEventListener('keyup', function () {
+    const q = this.value.toLowerCase();
+    const rows = tbody.getElementsByTagName('tr');
+    for (let i=0;i<rows.length;i++){
+      const txt = rows[i].innerText.toLowerCase();
+      rows[i].style.display = txt.includes(q) ? '' : 'none';
+    }
+  });
+</script>
+</body>
+</html>
